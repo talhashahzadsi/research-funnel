@@ -10,11 +10,11 @@
 | `funnel freeze NEW --instead-of OLD` | The research file was renamed. |
 | `funnel steps add FILE` | Add steps from JSON. |
 | `funnel steps set ID field=value ... [--why TEXT]` | Change a step. `state=cut` needs `--why`; `state=planned` brings it back. |
-| `funnel steps list` | List steps. |
+| `funnel steps list [--json]` | List steps. |
 | `funnel brief [FILE]` | Print instructions for turning the research, or one file of it, into cards. |
 | `funnel cards add FILE` | Add cards from JSON. Adds all of them or none. |
 | `funnel cards set ID field=value ... [--why TEXT]` | Change a card. The old values stay in its history. A new verdict needs `--why`, and so does changing where a must-card goes. |
-| `funnel cards list [--step ID] [--verdict V]` | List cards. |
+| `funnel cards list [--step ID] [--verdict V] [--json]` | List cards. |
 | `funnel cards show ID` | One card with its history. |
 | `funnel cards renumber` | After a git merge: give cards with the same id their own. |
 | `funnel check` | Look for anything that stops the next step from starting: changed research, wrong quotes, cards without a step. |

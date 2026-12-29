@@ -702,6 +702,30 @@ class Saving(Base):
         self.run_ok("status")
         self.refused("start", "S1", says="cannot write")
 
+    def test_list_commands_json_output(self):
+        self.assertEqual(json.loads(self.run_ok("steps", "list", "--json")), [])
+        self.assertEqual(json.loads(self.run_ok("cards", "list", "--json")), [])
+        self.plan(card())
+        self.run_ok("cards", "add", "-", stdin=card(claim="Drop this second finding for now with reason.", verdict="dropped", why="not needed"))
+        steps_out = json.loads(self.run_ok("steps", "list", "--json"))
+        self.assertEqual([s["id"] for s in steps_out], ["S1", "S2", "S3"])
+        self.assertTrue(all(s["open"] for s in steps_out))
+        self.run_ok("start", "S1")
+        self.run_ok("close", "S1", "-", stdin={"summary": "done", "applied": [{"id": "F-001", "proof": "app.py"}]})
+        steps_after = json.loads(self.run_ok("steps", "list", "--json"))
+        self.assertEqual({s["id"]: s["open"] for s in steps_after}, {"S1": False, "S2": True, "S3": True})
+        cards_out = json.loads(self.run_ok("cards", "list", "--json"))
+        shown = json.loads(self.run_ok("cards", "show", "F-001"))
+        self.assertEqual(len(cards_out), 2)
+        self.assertNotIn("history", cards_out[0])
+        self.assertEqual(cards_out[0], {k: v for k, v in shown.items() if k != "history"})
+        dropped = json.loads(self.run_ok("cards", "list", "--verdict", "dropped", "--json"))
+        self.assertEqual([c["id"] for c in dropped], ["F-002"])
+        for_s1 = json.loads(self.run_ok("cards", "list", "--step", "S1", "--json"))
+        self.assertEqual([c["id"] for c in for_s1], ["F-001"])
+        empty = json.loads(self.run_ok("cards", "list", "--step", "S1", "--verdict", "dropped", "--json"))
+        self.assertEqual(empty, [])
+
 
 class Package(unittest.TestCase):
     """What people install must agree with itself."""
