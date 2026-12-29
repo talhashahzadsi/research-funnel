@@ -939,15 +939,19 @@ def cmd_cards_set(f, a):
 
 def cmd_cards_list(f, a):
     step = f.step(a.step)["id"] if a.step else None
-    shown = 0
+    matched = []
     for c in f.cards:
         at = f.open_steps(c) + [f"{s} (used)" for s in f.used(c)]
         at = at or ([f"wakes on {c['wake']}"] if c["verdict"] == "use-later" else [])
         if (not a.verdict or c["verdict"] == a.verdict) and (not step or step in [s.split()[0] for s in at]):
-            print(f"{c['id']} [{c['verdict']}{', must' if c['must'] else ''}] {listing(at) + ': ' if at else ''}{one_line(c['claim'])}"
-                  + (f" (why: {one_line(c['why'])})" if c["verdict"] != "use-now" else ""))
-            shown += 1
-    if not shown:
+            matched.append((c, at))
+    if a.json:
+        print_json([{k: v for k, v in c.items() if k != "history"} for c, _ in matched])
+        return
+    for c, at in matched:
+        print(f"{c['id']} [{c['verdict']}{', must' if c['must'] else ''}] {listing(at) + ': ' if at else ''}{one_line(c['claim'])}"
+              + (f" (why: {one_line(c['why'])})" if c["verdict"] != "use-now" else ""))
+    if not matched:
         print("no cards" + (" like that" if f.cards else " yet (next: funnel brief)"))
 
 
@@ -1059,6 +1063,9 @@ def cmd_steps_set(f, a):
 
 
 def cmd_steps_list(f, a):
+    if a.json:
+        print_json([{**s, "open": s["state"] in ("planned", "doing")} for s in f.steps])
+        return
     for s in f.steps:
         print(f"{s['id']} [{s['state']}] {one_line(s['title'])}" + (f" (after {', '.join(s['parents'])})" if s["parents"] else ""))
 
@@ -1338,12 +1345,12 @@ def parser():
     steps = sub.add_parser("steps", help="the build plan").add_subparsers(dest="sub", required=True, metavar="command")
     add("add", cmd_steps_add, "add steps from JSON", file, writes=True, under=steps)
     add("set", cmd_steps_set, "change a step", arg("id"), changes, why, writes=True, under=steps)
-    add("list", cmd_steps_list, "list steps", under=steps)
+    add("list", cmd_steps_list, "list steps", as_json, under=steps)
     add("brief", cmd_brief, "print instructions for turning research into cards", arg("file", nargs="?", help="only this research file"))
     cards = sub.add_parser("cards", help="the findings").add_subparsers(dest="sub", required=True, metavar="command")
     add("add", cmd_cards_add, "add cards from JSON", file, writes=True, under=cards)
     add("set", cmd_cards_set, "change a card", arg("id"), changes, why, writes=True, under=cards)
-    add("list", cmd_cards_list, "list cards", arg("--verdict", choices=VERDICTS), arg("--step"), under=cards)
+    add("list", cmd_cards_list, "list cards", arg("--verdict", choices=VERDICTS), arg("--step"), as_json, under=cards)
     add("show", cmd_cards_show, "show one card with its history", arg("id"), under=cards)
     add("renumber", cmd_cards_renumber, "after a git merge: give cards with the same id their own", writes=True, under=cards)
     add("check", cmd_check, "check cards, quotes and steps; exit 1 if anything is wrong")
