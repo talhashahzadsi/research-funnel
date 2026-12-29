@@ -1,6 +1,6 @@
 {
   "name": "research-funnel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Don't lose your research while you build. Each finding reaches the part of the build that needs it, and is checked there.",
   "author": {"name": "Talha Shahzad", "url": "https://github.com/talhashahzadsi"},
   "homepage": "https://github.com/talhashahzadsi/research-funnel",

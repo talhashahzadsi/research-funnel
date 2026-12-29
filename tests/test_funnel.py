@@ -211,6 +211,18 @@ class Cards(Base):
         (self.root / "notes.md").write_text(NOTES.split("\n")[0] + "\n\n" + (NOTES.split("\n")[1] + "\n") * 2)
         self.assertIn("F-001 needs you", self.run_ok("freeze", self.root / "notes.md", "--again"))
 
+    def test_the_same_quote_on_two_neighbouring_lines_is_not_guessed(self):
+        self.plan(card(source="notes.md:1-2"))
+        line = NOTES.split("\n")[1] + "\n"
+        (self.root / "notes.md").write_text("# Notes\n\n\n" + line * 2)
+        self.assertIn("F-001 needs you", self.run_ok("freeze", self.root / "notes.md", "--again"))
+
+    def test_a_quote_over_two_lines_is_followed(self):
+        self.plan(card(source="notes.md:1-2", quote="Notes The upload API rejects"))
+        (self.root / "notes.md").write_text("Intro.\n\n" + NOTES)
+        self.assertIn("1 cards moved", self.run_ok("freeze", self.root / "notes.md", "--again"))
+        self.assertEqual(json.loads(self.run_ok("cards", "show", "F-001"))["source"], "notes.md:3-4")
+
     def test_renamed_and_deleted_research(self):
         self.plan(card())
         (self.root / "notes.md").rename(self.root / "facts.md")
@@ -520,6 +532,66 @@ class Hostile(Base):
             for command in ("check", "gaps", "status", "brief"):
                 self.run_cli(command)
             self.run_cli("pack", "S1")
+
+    def merge(self, *branches):
+        """Do each branch's work from the same start, then join the files line by line, like a git merge that keeps both."""
+        folder, start = self.root / ".funnel", self.files()
+        names, results = ("cards.jsonl", "steps.jsonl", "closes.jsonl"), []
+        for work in branches:
+            for name, data in start.items():
+                (folder / name).write_bytes(data)
+            work()
+            results.append({name: (folder / name).read_text(encoding="utf-8").splitlines() for name in names})
+        for name in names:
+            old = start[name].decode().splitlines()
+            lines = [next((r[name][n] for r in results if r[name][n] != line), line) for n, line in enumerate(old)]
+            lines += [line for r in results for line in r[name][len(old):]]
+            (folder / name).write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+
+    def found(self, claim, **changes):
+        return card(claim=claim, source="seen while building", quote="", must=False, check="", **changes)
+
+    def test_two_branches_that_used_the_same_id(self):
+        self.run_ok("steps", "add", "-", stdin=[{**s, "parents": []} for s in STEPS])
+        one = self.found("The API can send the same order twice.", proof="app.py:1")
+        two = self.found("The logo file has no dark version yet.", areas=["ui"])
+
+        def left():
+            self.run_ok("start", "S1")
+            self.close("S1", new=[one])
+
+        def right():
+            self.run_ok("start", "S2")
+            self.close("S2", new=[two])
+        self.merge(left, right)
+        self.refused("status", says="run: funnel cards renumber")
+        self.assertIn("F-001 is now F-002: The logo file", self.run_ok("cards", "renumber"))
+        self.assertIn("all good", self.run_ok("check"))
+        self.assertEqual(self.gaps(), (0, [("S3", "F-002", "open")]))
+        closes = [json.loads(x) for x in (self.root / ".funnel/closes.jsonl").read_text().splitlines()]
+        self.assertEqual([c["new"] for c in closes], [["F-001"], ["F-002"]])
+        self.assertEqual(closes[0]["applied"], [{"id": "F-001", "proof": "app.py:1"}])
+        self.assertIn("every card has its own id", self.run_ok("cards", "renumber"))
+
+    def test_a_use_of_a_shared_id_is_never_guessed(self):
+        self.plan()
+
+        def left():
+            self.run_ok("cards", "add", "-", stdin=[card()])
+            self.run_ok("start", "S1")
+            self.close("S1", [("F-001", "app.py")])
+
+        def right(**changes):
+            self.run_ok("cards", "add", "-", stdin=[card(claim="Use webhooks instead of polling for updates.", source="notes.md:3",
+                                                        quote="Use webhooks, not polling", **changes)])
+        start = self.files()
+        self.merge(left, right)  # S1 could have used either card
+        self.refused("cards", "renumber", says="S1 closed with F-001, and that could be 'The upload")
+        for name, data in start.items():
+            (self.root / ".funnel" / name).write_bytes(data)
+        self.merge(lambda: right(areas=["ui"]), left)  # only the second card was ever for S1
+        self.run_ok("cards", "renumber")
+        self.assertEqual(self.gaps(), (1, [("S3", "F-001", "open")]))
 
     def test_damaged_files_are_named_not_guessed(self):
         self.plan(card())

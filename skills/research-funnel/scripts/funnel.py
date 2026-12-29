@@ -25,7 +25,7 @@ import time
 import unicodedata
 import zlib
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 FORMAT = "research-funnel/1"
 FOLDER = ".funnel"
@@ -221,7 +221,7 @@ class Funnel:
     FILES = {"cards": "cards.jsonl", "steps": "steps.jsonl", "closes": "closes.jsonl"}
     PENDING = ".pending.json"
 
-    def __init__(self, folder):
+    def __init__(self, folder, same_ids=False):
         self.folder = folder
         self.root = os.path.realpath(os.path.dirname(os.path.abspath(folder)))
         self._finish_interrupted_save()
@@ -239,7 +239,7 @@ class Funnel:
         for name, file in self.FILES.items():
             rows = self._read_own(file).split("\n")
             setattr(self, name, [parse(x, f"{file} line {n}") for n, x in enumerate(rows, 1) if x.strip()])
-        self._check_shapes()
+        self._check_shapes(same_ids)
         self.applied = {}   # (card, step) -> latest proof
         self.skipped = {}   # card -> steps that closed without a word about it
         for rec in self.closes:
@@ -258,7 +258,7 @@ class Funnel:
             raise Refused(f"{name} is not a normal file")
         return read_text(path, name)
 
-    def _check_shapes(self):
+    def _check_shapes(self, same_ids):
         """Files may be edited by hand or merged by git, so check them before trusting them."""
         bad = []
         for name, template, id_shape in (("cards", {**CARD_EXTRA, **CARD}, CARD_ID), ("steps", {**STEP, **STEP_EXTRA}, STEP_ID)):
@@ -268,8 +268,9 @@ class Funnel:
                 if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not re.fullmatch(id_shape, row["id"]):
                     bad.append(f"{where}: no proper id")
                     continue
-                if row["id"].lower() in seen:
-                    bad.append(f"{where}: {row['id']} is there twice")
+                if row["id"].lower() in seen and not (same_ids and name == "cards"):
+                    bad.append(f"{where}: {row['id']} is there twice" + (
+                        " (after a git merge, run: funnel cards renumber)" if name == "cards" else ""))
                 seen.add(row["id"].lower())
                 history = row.get("history")
                 rest = {k: v for k, v in row.items() if k != "history"}
@@ -539,10 +540,16 @@ class Funnel:
 
     @staticmethod
     def find_quote(lines, quote, size):
-        """Where the quote is: the first line of each place, reading `size` lines at a time. `lines` went through words()."""
+        """The lines where the quote begins, if it is at most `size` lines long. `lines` went through words()."""
         quote, size = words(quote), min(size, 50)
-        hits = [n for n in range(1, len(lines) + 1) if quote in " ".join(filter(None, lines[n - 1:n - 1 + size]))]
-        return hits if size == 1 else [n for n in hits if n + 1 not in hits]  # of windows that overlap, keep the closest
+
+        def has(first, last):
+            return quote in " ".join(filter(None, lines[first - 1:last]))
+
+        def begins(n):  # up to the line where the quote is complete, it needs line n
+            last = next(m for m in range(n, n + size) if has(n, m))
+            return not has(n + 1, last)
+        return [n for n in range(1, len(lines) + 1) if has(n, n + size - 1) and begins(n)]
 
     def step_problems(self, step, ids):
         out = [f"{k} is empty" for k in ("title", "goal", "done_when") if not step[k].strip()]
@@ -948,6 +955,57 @@ def cmd_cards_show(f, a):
     print_json(f.card(a.id))
 
 
+def cmd_cards_renumber(f, a):
+    """Two branches can both add an F-012. The first one keeps its id, and the others get a new one, here and in the closes."""
+    same, renamed, unclear = {}, [], []
+    for c in f.cards:
+        same.setdefault(c["id"], []).append(c)
+    same = {cid: cards for cid, cards in same.items() if len(cards) > 1}
+    if not same:
+        print("every card has its own id")
+        return
+
+    def ever(row, *keys):
+        """Every value that a card or a step has or had in these fields."""
+        versions = [row, *(h["old"] for h in row["history"] if isinstance(h.get("old"), dict))]
+        values = [v[k] for v in versions for k in keys if k in v]
+        return {str(x) for v in values for x in (v if isinstance(v, list) else [v])}
+    areas = {s["id"]: ever(s, "areas") for s in f.steps}
+
+    def had(card, step):
+        """Could this step have been asked about this card? Only such a card can be in its close."""
+        wake = ever(card, "wake")
+        return (step in ever(card, "steps") | {card.get("origin"), *card["past"], *card["stale"]} or any(map(is_date, wake))
+                or bool((wake | ever(card, "areas")) & areas.get(step, set())))
+
+    ids = iter(next_card_ids(f, sum(map(len, same.values()))))
+    for cid, cards in same.items():
+        new = {id(c): cid if n == 0 else next(ids) for n, c in enumerate(cards)}
+        for rec in f.closes:
+            if cid not in (*rec["new"], *rec["skipped"], *(x["id"] for x in rec["applied"])):
+                continue
+            owner = [c for c in cards if (c.get("origin") == rec["step"] if cid in rec["new"] else had(c, rec["step"]))]
+            if len(owner) != 1:
+                unclear.append(f"{rec['step']} closed with {cid}, and that could be "
+                               + " or ".join(repr(shorten(c["claim"], 60)) for c in cards))
+                continue
+            mine = new[id(owner[0])]
+            rec["new"] = [mine if x == cid else x for x in rec["new"]]
+            rec["skipped"] = [mine if x == cid else x for x in rec["skipped"]]
+            rec["applied"] = [{**x, "id": mine} if x["id"] == cid else x for x in rec["applied"]]
+        renamed += [(c, cid, new[id(c)]) for c in cards[1:]]
+    if unclear:
+        raise Refused("only you can tell which card these were; give one of the two a new id by hand, in cards.jsonl and closes.jsonl",
+                      unclear)
+    for c, old, cid in renamed:
+        c["id"] = cid
+        c["history"].append({"at": now(), "old": {"id": old}, "why": "two cards had this id after a merge"})
+    f.save("cards", "closes")
+    for c, old, cid in renamed:
+        print(f"{old} is now {cid}: {shorten(c['claim'], 90)}")
+    print("next: funnel check")
+
+
 def cmd_steps_add(f, a):
     records = parse_records(read_input(a.file), a.file)
     bad, steps = [], []
@@ -1287,6 +1345,7 @@ def parser():
     add("set", cmd_cards_set, "change a card", arg("id"), changes, why, writes=True, under=cards)
     add("list", cmd_cards_list, "list cards", arg("--verdict", choices=VERDICTS), arg("--step"), under=cards)
     add("show", cmd_cards_show, "show one card with its history", arg("id"), under=cards)
+    add("renumber", cmd_cards_renumber, "after a git merge: give cards with the same id their own", writes=True, under=cards)
     add("check", cmd_check, "check cards, quotes and steps; exit 1 if anything is wrong")
     add("start", cmd_start, "start a step and print its pack", arg("step"), arg("--force", action="store_true"), writes=True)
     add("pack", cmd_pack, "print what one step needs", arg("step"), arg("--full", action="store_true", help="leave nothing out"),
@@ -1313,7 +1372,7 @@ def main(argv=None):
             if not os.path.isfile(os.path.join(folder, "project.json")):
                 raise Refused(f"no project.json in {folder} (restore it from git, or run funnel init in a new place)")
             with locked(folder, a.writes):
-                code = a.run(Funnel(folder), a)
+                code = a.run(Funnel(folder, same_ids=a.run is cmd_cards_renumber), a)
         if sys.stdout:
             sys.stdout.flush()
         return code or 0

@@ -16,6 +16,7 @@
 | `funnel cards set ID field=value ... [--why TEXT]` | Change a card. The old values stay in its history. A new verdict needs `--why`, and so does changing where a must-card goes. |
 | `funnel cards list [--step ID] [--verdict V]` | List cards. |
 | `funnel cards show ID` | One card with its history. |
+| `funnel cards renumber` | After a git merge: give cards with the same id their own. |
 | `funnel check` | Look for anything that stops the next step from starting: changed research, wrong quotes, cards without a step. |
 | `funnel start STEP [--force]` | Start a step and print its pack. `--force` starts it with open problems and writes them down. |
 | `funnel pack STEP [--full] [--budget N] [--json]` | Print the pack again. |
@@ -89,4 +90,5 @@ Everything is plain text in `.funnel`, made to be committed to git: `project.jso
 undone by the next command.
 
 **After a git merge,** run `funnel check`. If both sides added cards, two cards can have the same id, and every command says
-which. Give one of them the next free number in `cards.jsonl`, and in `closes.jsonl` if it was already used.
+which. `funnel cards renumber` gives the second one a new id, also in the steps that closed with it. If it cannot tell which
+of the two a closed step meant, it changes nothing and asks you.
