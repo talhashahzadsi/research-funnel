@@ -1,20 +1,27 @@
-<img src="assets/hero.webp" width="100%" alt="Research Funnel. Every finding reaches the step that needs it. With proof.">
+<h1 align="center">Research Funnel</h1>
 
-You ask an agent to research something. It finds forty useful things. Then it builds, and some of them are gone. Nobody
-decided to drop them. They just got lost in a long report.
+<h3 align="center">Don't lose your research while you build.</h3>
 
-**Research Funnel is a small tool and a skill that stops this.** Findings become cards. Each build step gets only the cards it
-needs. A card stays open until it is used with proof, or dropped with a written reason.
-
-- **One Python file.** No dependencies, no server, no account. It never uses the network.
-- **Made for agents.** The skill teaches Claude the whole flow. The tool is what keeps it honest.
-- **Plain text in git.** Everything lives in a `.funnel` folder that you can read, diff and review.
+<p align="center">A Claude Code skill that brings each finding to the part of the build that needs it, and checks it was used.</p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/path-dark-phone.webp">
-  <source media="(max-width: 600px)" srcset="assets/path-light-phone.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/path-dark.webp">
-  <img src="assets/path-light.webp" width="100%" alt="One finding on its way. 1, Found: a line in your notes, The next page is in the next field. 2, Carried: card F-001 for step S1, keep following the next field until it is null. 3, Proved: used in S1, with the test test_reads_every_page.">
+  <source media="(max-width: 600px)" srcset="assets/story-phone.webp">
+  <img src="assets/story.webp" width="100%" alt="The same 9 findings, built in 3 sessions. Without Research Funnel, 5 of 9 are lost. With Research Funnel, each finding goes to the session that needs it, and 9 of 9 are used.">
+</picture>
+
+<p align="center"><sub>An example: small research, three build sessions.</sub></p>
+
+- **You research first.** Before a big project, you find out everything you can.
+- **Then it gets lost.** You build session by session, and each session leaves something out. At the end you see how much was never used.
+- **Research Funnel fixes that.** Each finding waits at the right session until it is used, or dropped with a reason.
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/steps-dark-phone.webp">
+  <source media="(max-width: 600px)" srcset="assets/steps-light-phone.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/steps-dark.webp">
+  <img src="assets/steps-light.webp" width="100%" alt="1, Collect: each finding in your research becomes a small card. 2, Build: each session gets only the cards it needs. 3, Check: a session can't finish until its important cards are used, or dropped with a reason.">
 </picture>
 
 ## Install
@@ -38,7 +45,12 @@ uv tool install git+https://github.com/talhashahzadsi/research-funnel
 
 It needs Python 3.9 or newer. In Claude Code you can skip this one, because the skill brings its own copy.
 
-## See it work
+**Good to know:** it is one Python file with no dependencies, no server and no account. It never uses the network. Everything
+lives in a `.funnel` folder of plain text that you can read and keep in git.
+
+<details>
+<summary><b>See a real run</b></summary>
+<br>
 
 ```
 git clone https://github.com/talhashahzadsi/research-funnel
@@ -76,7 +88,13 @@ refused: S1 not closed
   - no answer for must-cards F-002: put each in applied (with proof) or not_applied (with reason and then)
 ```
 
-## How it works
+</details>
+
+<details>
+<summary><b>What each command does</b></summary>
+<br>
+
+The tool calls a build session a *step*.
 
 1. **`init`** and **`freeze`** your research files. If one changes later, the next step waits, and you see which cards it touches.
 2. **`steps add`** your build plan.
@@ -87,6 +105,8 @@ refused: S1 not closed
 6. **`gaps`** shows what is still open, and every proof that has disappeared.
 
 All commands and fields are in the [reference](skills/research-funnel/reference.md).
+
+</details>
 
 ## What it does not do
 

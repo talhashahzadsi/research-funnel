@@ -1,8 +1,8 @@
 {
   "name": "research-funnel",
-  "description": "Carries every research finding to the build step that needs it, with proof that it was used.",
+  "description": "Don't lose your research while you build. Each finding reaches the part of the build that needs it, and is checked there.",
   "owner": {"name": "Talha Shahzad", "url": "https://github.com/talhashahzadsi"},
   "plugins": [
-    {"name": "research-funnel", "source": "./", "description": "Carries every research finding to the build step that needs it, with proof that it was used."}
+    {"name": "research-funnel", "source": "./", "description": "Don't lose your research while you build. Each finding reaches the part of the build that needs it, and is checked there."}
   ]
 }
