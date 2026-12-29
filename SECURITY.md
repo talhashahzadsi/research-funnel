@@ -1,7 +1,7 @@
 # Security
 
-**Report a problem** through [a private report on GitHub](https://github.com/talhashahzadsi/research-funnel/security/advisories/new).
-Please do not open a public issue for it.
+**Report a problem** by opening [an issue](https://github.com/talhashahzadsi/research-funnel/issues/new) that says only that you found
+a security problem. Leave the details out, and we will agree on a private way to share them.
 
 **What the tool does and does not do**
 
