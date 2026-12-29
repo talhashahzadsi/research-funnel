@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "research-funnel"
+dynamic = ["version"]
+description = "Carries every research finding to the build step that needs it, with proof that it was used."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{name = "Talha Shahzad"}]
+keywords = ["research", "planning", "agents", "traceability"]
+dependencies = []
+
+[project.scripts]
+funnel = "research_funnel:main"
+
+[project.urls]
+Homepage = "https://github.com/talhashahzadsi/research-funnel"
+
+[tool.hatch.version]
+path = "skills/research-funnel/scripts/funnel.py"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills/research-funnel/scripts/funnel.py" = "research_funnel.py"
+
+[tool.ruff]
+line-length = 140
+lint.select = ["E", "F", "W", "B"]
+lint.ignore = ["B023"]

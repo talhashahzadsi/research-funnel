@@ -1,0 +1,8 @@
+{
+  "name": "research-funnel",
+  "description": "Carries every research finding to the build step that needs it, with proof that it was used.",
+  "owner": {"name": "Talha Shahzad", "url": "https://github.com/talhashahzadsi"},
+  "plugins": [
+    {"name": "research-funnel", "source": "./", "description": "Carries every research finding to the build step that needs it, with proof that it was used."}
+  ]
+}

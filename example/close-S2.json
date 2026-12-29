@@ -1,0 +1,4 @@
+{"summary": "daily_total(orders) returns cents, without refunds and without doubles.",
+ "applied": [{"id": "F-003", "proof": "report.py:24"},
+             {"id": "F-004", "proof": "test_report.py::test_total_skips_refunds_and_doubles"},
+             {"id": "F-007", "proof": "test_report.py::test_total_skips_refunds_and_doubles"}]}

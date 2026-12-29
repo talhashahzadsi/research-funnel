@@ -1,0 +1,5 @@
+{"summary": "fetch_orders(get) returns every order as a list and handles 429 itself.",
+ "applied": [{"id": "F-001", "proof": "test_report.py::test_reads_every_page"},
+             {"id": "F-002", "proof": "test_report.py::test_waits_after_429"}],
+ "new_findings": [{"claim": "The shop API can send an order twice when a new one arrives between two pages; count each id once.",
+                   "kind": "pitfall", "source": "report.py:14", "steps": ["S2"], "must": true, "check": "a test with a double order"}]}

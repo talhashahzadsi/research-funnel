@@ -1,0 +1,10 @@
+{
+  "name": "research-funnel",
+  "version": "0.1.0",
+  "description": "Carries every research finding to the build step that needs it, with proof that it was used.",
+  "author": {"name": "Talha Shahzad", "url": "https://github.com/talhashahzadsi"},
+  "homepage": "https://github.com/talhashahzadsi/research-funnel",
+  "repository": "https://github.com/talhashahzadsi/research-funnel",
+  "license": "MIT",
+  "keywords": ["research", "planning", "agents", "skills", "traceability"]
+}

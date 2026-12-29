@@ -1,0 +1,2 @@
+{"summary": "to_csv(orders) writes the report.",
+ "not_applied": [{"id": "F-006", "reason": "Finance confirmed that CSV is enough", "then": "dropped"}]}

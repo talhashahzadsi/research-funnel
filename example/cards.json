@@ -1,0 +1,19 @@
+[
+  {"claim": "Orders come 100 per page; keep following the next field until it is null.", "kind": "rule",
+   "source": "research/shop-api.md:3", "quote": "The next page is in the `next` field", "areas": ["api"],
+   "must": true, "check": "a test with two pages returns both"},
+  {"claim": "Over 60 requests a minute the shop API returns 429 with Retry-After in seconds; wait that long, then try again.", "kind": "pitfall",
+   "source": "research/shop-api.md:4", "quote": "Going over it returns status 429", "areas": ["api"],
+   "must": true, "check": "a test gets a 429 first and still finishes"},
+  {"claim": "Prices are whole cents; never turn them into floats before adding them up.", "kind": "rule",
+   "source": "research/shop-api.md:5", "quote": "Never store them as floats", "areas": ["totals"]},
+  {"claim": "Refunded orders still say paid; leave out every order that has a refunded_at date.", "kind": "pitfall",
+   "source": "research/shop-api.md:6", "quote": "Refunded orders keep status `paid`", "areas": ["totals"],
+   "must": true, "check": "a test with one refund"},
+  {"claim": "The shop can send a webhook for each new order instead of being polled.", "kind": "choice",
+   "source": "research/shop-api.md:7", "quote": "polling once a night is enough", "areas": ["api"],
+   "verdict": "dropped", "why": "The report runs once a night, so polling is simpler"},
+  {"claim": "The finance team may want an Excel file next year, besides the CSV.", "kind": "target",
+   "source": "research/shop-api.md:8", "quote": "may ask for Excel next year", "areas": ["report"],
+   "verdict": "use-later", "why": "Nobody needs it yet", "wake": "report"}
+]

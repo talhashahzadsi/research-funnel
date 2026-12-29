@@ -1,0 +1,8 @@
+[
+  {"id": "S1", "title": "Fetch the orders", "goal": "Get every order from the shop API", "done_when": "A test reads two pages and survives a 429",
+   "areas": ["api"]},
+  {"id": "S2", "title": "Add up the day", "goal": "One correct total per day", "done_when": "A test with a refund gives the right total",
+   "areas": ["totals"], "parents": ["S1"]},
+  {"id": "S3", "title": "Write the report", "goal": "A file the finance team can open", "done_when": "The CSV opens in a spreadsheet",
+   "areas": ["report"], "parents": ["S2"]}
+]
