@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
+
 <h1 align="center">Research Funnel</h1>
 
 <h3 align="center">Don't lose your research while you build.</h3>
